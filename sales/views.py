@@ -1,8 +1,9 @@
 from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from core.utils import get_user_shop
-from .models import Sale, Customer, CreditPayment
-from .forms import CustomerForm
+from .models import Sale, Customer
+from .forms import CustomerForm, CreditPaymentForm
 
 
 @login_required
@@ -10,16 +11,16 @@ def sale_receipt_view(request, receipt_number):
     shop = get_user_shop(request.user)
 
     sale = get_object_or_404(
-        Sale,
+        Sale.objects
+        .select_related("customer", "shop")
+        .prefetch_related("items__product"),
         receipt_number=receipt_number,
         shop=shop
     )
 
-    context = {
+    return render(request, 'sales/receipt.html', {
         'sale': sale
-    }
-
-    return render(request, 'sales/receipt.html', context)
+    })
 
 
 @login_required
@@ -65,13 +66,23 @@ def customer_detail(request, pk):
         shop=shop
     )
 
-    sales = customer.sales.all()
-    payments = customer.credit_payments.all()
+    sales = (
+        customer.sales
+        .prefetch_related("items")
+        .order_by("-created_at")
+    )
+    payments = customer.credit_payments.order_by("-created_at")
+
+    total_credit_sales = customer.total_credit_sales()
+    total_payments = customer.total_payments()
 
     context = {
         'customer': customer,
         'sales': sales,
         'payments': payments,
+        'total_credit_sales': total_credit_sales,
+        'total_payments': total_payments,
+        'outstanding': total_credit_sales - total_payments,
     }
 
     return render(request, 'sales/customer_detail.html', context)
@@ -88,17 +99,25 @@ def add_payment(request, pk):
     )
 
     if request.method == "POST":
-        amount = request.POST.get('amount')
-        notes = request.POST.get('notes', '')
+        form = CreditPaymentForm(request.POST, customer=customer)
 
-        CreditPayment.objects.create(
-            customer=customer,
-            amount=amount,
-            notes=notes
-        )
+        if form.is_valid():
+            payment = form.save(commit=False)
+            payment.customer = customer
+            payment.save()
 
-        return redirect('customer_detail', pk=customer.id)
+            messages.success(
+                request,
+                f"Payment of KES {payment.amount} recorded for {customer.name}."
+            )
+
+            return redirect('customer_detail', pk=customer.pk)
+
+    else:
+        form = CreditPaymentForm(customer=customer)
 
     return render(request, 'sales/add_payment.html', {
-        'customer': customer
+        'customer': customer,
+        'form': form,
+        'outstanding': customer.outstanding_balance(),
     })

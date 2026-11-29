@@ -1,35 +1,97 @@
-<h1>{{ customer.name }}</h1>
+{% extends "base.html" %}
 
-<h3>Credit Summary</h3>
+{% block content %}
+<div class="container mt-4">
 
-<p>Total Credit Sales: {{ customer.total_credit_sales }}</p>
-<p>Total Payments: {{ customer.total_payments }}</p>
-<p><strong>Outstanding: {{ customer.outstanding_balance }}</strong></p>
+    <a href="{% url 'customer_list' %}" class="page-back">← All customers</a>
 
-<br>
+    <div class="dash-header">
+        <div>
+            <h2 class="mb-0">{{ customer.name }}</h2>
+            <div class="dash-date">{{ customer.phone_number|default:"No phone number" }}</div>
+        </div>
+        <a href="{% url 'add_payment' customer.id %}" class="btn btn-primary">+ Record payment</a>
+    </div>
 
-<a href="{% url 'add_payment' customer.id %}">
-    <button>Add Payment</button>
-</a>
+    <div class="dash-stats dash-stats-3">
 
-<hr>
+        <div class="dash-stat">
+            <div class="dash-stat-label">Credit sales</div>
+            <div class="dash-stat-value">KES {{ total_credit_sales }}</div>
+        </div>
 
-<h3>Sales</h3>
-<ul>
-    {% for sale in sales %}
-        <li>
-            {{ sale.receipt_number }} - {{ sale.total_amount }} - {{ sale.payment_method }}
-        </li>
-    {% endfor %}
-</ul>
+        <div class="dash-stat">
+            <div class="dash-stat-label">Payments received</div>
+            <div class="dash-stat-value">KES {{ total_payments }}</div>
+        </div>
 
-<hr>
+        <div class="dash-stat">
+            <div class="dash-stat-label">Outstanding</div>
+            <div class="dash-stat-value{% if outstanding > 0 %} is-owed{% endif %}">KES {{ outstanding }}</div>
+            <div class="dash-stat-sub">{% if outstanding > 0 %}Still owed by this customer{% else %}Nothing owed{% endif %}</div>
+        </div>
 
-<h3>Payments</h3>
-<ul>
-    {% for payment in payments %}
-        <li>
-            {{ payment.amount }} - {{ payment.created_at }}
-        </li>
-    {% endfor %}
-</ul>
+    </div>
+
+    <div class="dash-panel">
+        <div class="dash-panel-header">Purchases</div>
+        {% if sales %}
+        <div style="overflow-x: auto;">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Receipt</th>
+                        <th>Payment</th>
+                        <th class="text-end">Total</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in sales %}
+                    <tr>
+                        <td>{{ sale.created_at|date:"j M Y, H:i" }}</td>
+                        <td>{{ sale.receipt_number|default:"—" }}</td>
+                        <td>{% if sale.payment_method == "CREDIT" %}<span class="dash-pill warn"><span class="dash-pill-dot"></span>Credit</span>{% else %}{{ sale.get_payment_method_display }}{% endif %}</td>
+                        <td class="text-end">KES {{ sale.total_amount }}</td>
+                        <td class="text-end">{% if sale.receipt_number %}<a href="{% url 'sale-receipt' sale.receipt_number %}" class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener">Receipt</a>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="dash-empty">No purchases yet.</div>
+        {% endif %}
+    </div>
+
+    <div class="dash-panel">
+        <div class="dash-panel-header">Payments received</div>
+        {% if payments %}
+        <div style="overflow-x: auto;">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th class="text-end">Amount</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for payment in payments %}
+                    <tr>
+                        <td>{{ payment.created_at|date:"j M Y, H:i" }}</td>
+                        <td class="text-end">KES {{ payment.amount }}</td>
+                        <td>{{ payment.notes|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="dash-empty">No payments recorded yet.</div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
