@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.shortcuts import render
 from django.db.models import Sum, F, Count, ExpressionWrapper, DecimalField, Max
@@ -26,7 +26,7 @@ from .forms import ShopOwnerRegistrationForm
 @allowed_roles(["ADMIN", "MANAGER"])
 def dashboard_view(request):
     shop = get_user_shop(request.user)
-    today = date.today()
+    today = timezone.localdate()
 
     # Base queryset (shop + today)
     sales_today = Sale.objects.filter(shop=shop, created_at__date=today)
