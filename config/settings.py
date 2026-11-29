@@ -154,7 +154,10 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+# Shops are in East Africa (UTC+3). Timestamps are always stored in UTC;
+# this setting controls how times are displayed and where "today" starts
+# and ends on the dashboard.
+TIME_ZONE = 'Africa/Nairobi'
 
 USE_I18N = True
 
