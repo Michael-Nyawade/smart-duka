@@ -1,140 +1,168 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Receipt {{ sale.receipt_number }}</title>
+{% extends "base.html" %}
 
-    <style>
+{% block extra_css %}
+<style>
+    .receipt-wrap {
+        max-width: 480px;
+        margin: 24px auto;
+        padding: 0 16px;
+    }
+
+    .receipt {
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: 14px;
+        padding: 24px;
+    }
+
+    .receipt-shop {
+        text-align: center;
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .receipt-meta {
+        text-align: center;
+        color: var(--sd-muted);
+        font-size: 0.85rem;
+        margin: 6px 0 16px;
+    }
+
+    .receipt-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+
+    .receipt-table th {
+        text-align: left;
+        padding: 8px 0;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--sd-muted);
+        border-bottom: 1px dashed var(--sd-border);
+    }
+
+    .receipt-table td {
+        padding: 8px 0;
+        border-bottom: 1px dashed var(--sd-border);
+    }
+
+    .receipt-table .num {
+        text-align: right;
+        padding-left: 10px;
+    }
+
+    .receipt-total {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1.15rem;
+        font-weight: 700;
+        margin: 14px 0 6px;
+    }
+
+    .receipt-row {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.9rem;
+        margin: 6px 0;
+    }
+
+    .receipt-row span:first-child {
+        color: var(--sd-muted);
+    }
+
+    .receipt-footer {
+        text-align: center;
+        color: var(--sd-muted);
+        font-size: 0.78rem;
+        margin-top: 18px;
+    }
+
+    @media print {
+        .site-navbar,
+        .site-messages,
+        .no-print {
+            display: none !important;
+        }
+
         body {
-            font-family: Arial, sans-serif;
-            background: #f5f5f5;
-            padding: 20px;
+            background: #ffffff;
+        }
+
+        .receipt-wrap {
+            margin: 0 auto;
         }
 
         .receipt {
-            background: white;
-            max-width: 600px;
-            margin: auto;
-            padding: 20px;
-            border-radius: 10px;
+            border: none;
         }
+    }
+</style>
+{% endblock %}
 
-        h1 {
-            text-align: center;
-            margin-bottom: 5px;
-        }
+{% block content %}
+<div class="receipt-wrap">
 
-        .meta {
-            text-align: center;
-            margin-bottom: 20px;
-            color: #555;
-        }
+    <div class="receipt">
 
-        .line {
-            border-top: 1px dashed #ccc;
-            margin: 15px 0;
-        }
+        <h1 class="receipt-shop">{% firstof sale.shop.name "SmartDuka" %}</h1>
+        <div class="receipt-meta">
+            Receipt #{{ sale.receipt_number }}<br>
+            {{ sale.created_at|date:"j M Y, H:i" }}
+        </div>
 
-        .row {
-            display: flex;
-            justify-content: space-between;
-            margin: 8px 0;
-        }
+        <table class="receipt-table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th class="num">Qty</th>
+                    <th class="num">Price</th>
+                    <th class="num">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in sale.items.all %}
+                <tr>
+                    <td>{{ item.product.name }}</td>
+                    <td class="num">{{ item.quantity }}</td>
+                    <td class="num">{{ item.selling_price }}</td>
+                    <td class="num">{{ item.total }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
 
-        .label {
-            font-weight: bold;
-        }
+        <div class="receipt-total">
+            <span>Total</span>
+            <span>KES {{ sale.total_amount }}</span>
+        </div>
 
-        .total {
-            font-size: 18px;
-            font-weight: bold;
-            text-align: right;
-        }
+        <div class="receipt-row">
+            <span>Payment</span>
+            <span>{{ sale.get_payment_method_display }}</span>
+        </div>
 
-        .footer {
-            text-align: center;
-            margin-top: 20px;
-            color: #777;
-            font-size: 12px;
-        }
+        {% if sale.customer %}
+        <div class="receipt-row">
+            <span>Customer</span>
+            <span>{{ sale.customer.name }}</span>
+        </div>
+        {% endif %}
 
-        .print-btn {
-            display: block;
-            width: 100%;
-            margin-top: 20px;
-            padding: 10px;
-            background: black;
-            color: white;
-            text-align: center;
-            border-radius: 5px;
-            text-decoration: none;
-        }
+        <div class="receipt-footer">
+            Thank you for shopping with us.<br>
+            Powered by SmartDuka
+        </div>
 
-        @media print {
-            .print-btn {
-                display: none;
-            }
-
-            body {
-                background: white;
-            }
-
-            .receipt {
-                box-shadow: none;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="receipt">
-
-    <h1>SmartDuka</h1>
-    <div class="meta">
-        Receipt #: {{ sale.receipt_number }} <br>
-        {{ sale.created_at }}
     </div>
 
-    <div class="line"></div>
-
-    {% for item in sale.items.all %}
-    <div class="row">
-        <div class="label">{{ item.product.name }} (x{{ item.quantity }})</div>
-        <div>KES {{ item.total }}</div>
-    </div>
-    {% endfor %}
-
-    <div class="line"></div>
-
-    <div class="row total">
-        <div>Total:</div>
-        <div>KES {{ sale.total_amount }}</div>
-    </div>
-
-    <div class="row">
-        <div class="label">Profit</div>
-        <div>KES {{ sale.profit }}</div>
-    </div>
-
-    <div class="row">
-        <div class="label">Payment</div>
-        <div>{{ sale.payment_method }}</div>
-    </div>
-
-    {% if sale.customer %}
-    <div class="row">
-        <div class="label">Customer</div>
-        <div>{{ sale.customer.name }}</div>
-    </div>
-    {% endif %}
-
-    <a href="#" class="print-btn" onclick="window.print()">Print Receipt</a>
-
-    <div class="footer">
-        Thank you for shopping with SmartDuka
+    <div class="no-print d-flex gap-2 mt-3">
+        <button type="button" class="btn btn-primary flex-fill" onclick="window.print()">Print receipt</button>
+        {% if sale.customer %}<a href="{% url 'customer_detail' sale.customer.pk %}" class="btn btn-outline-secondary">View customer</a>{% endif %}
     </div>
 
 </div>
-
-</body>
-</html>
+{% endblock %}

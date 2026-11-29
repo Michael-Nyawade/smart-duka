@@ -1,25 +1,44 @@
-<h1>Add Payment - {{ customer.name }}</h1>
+{% extends "base.html" %}
 
-<p>Outstanding: {{ customer.outstanding_balance }}</p>
+{% block content %}
+<div class="container mt-4" style="max-width: 480px;">
 
-<form method="post">
-    {% csrf_token %}
+    <a href="{% url 'customer_detail' customer.id %}" class="page-back">← Back to {{ customer.name }}</a>
 
-    <label>Amount:</label>
-    <input type="number" name="amount" step="0.01" required>
+    <h2 class="mb-4">Record Payment</h2>
 
-    <br><br>
+    <div class="card">
+        <div class="card-header">{{ customer.name }}</div>
+        <div class="card-body p-3">
 
-    <label>Notes:</label>
-    <textarea name="notes"></textarea>
+            <div class="dash-stat-sub mb-3">Outstanding balance: <strong>KES {{ outstanding }}</strong></div>
 
-    <br><br>
+            {% if outstanding > 0 %}
+            <form method="POST">
+                {% csrf_token %}
 
-    <button type="submit">Save Payment</button>
-</form>
+                {{ form.non_field_errors }}
 
-<br>
+                <div class="mb-3">
+                    {{ form.amount.errors }}
+                    <label for="{{ form.amount.id_for_label }}">Amount (KES) <span class="required-mark">*</span></label>
+                    {{ form.amount }}
+                </div>
 
-<a href="{% url 'customer_detail' customer.id %}">
-    Back to Customer
-</a>
+                <div class="mb-3">
+                    {{ form.notes.errors }}
+                    <label for="{{ form.notes.id_for_label }}">Notes</label>
+                    {{ form.notes }}
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100">Save Payment</button>
+            </form>
+            {% else %}
+            <div class="dash-empty" style="padding: 8px 0;">This customer has no outstanding balance, so there is nothing to pay.</div>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}
