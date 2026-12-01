@@ -1,7 +1,8 @@
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth.models import User
 from django.utils import timezone
-from django.db import transaction
+from django.db import connection, transaction
 from datetime import timedelta
 import random
 
@@ -12,9 +13,44 @@ from services.sale_service import SaleService
 
 
 class Command(BaseCommand):
-    help = "Seed SmartDuka multi-shop test data"
+    help = (
+        "Seed SmartDuka multi-shop test data. DESTRUCTIVE: deletes all existing "
+        "data first. Only runs when DJANGO_DEBUG=True on a SQLite database."
+    )
 
-    def handle(self, *args, **kwargs):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--allow-non-sqlite",
+            action="store_true",
+            help=(
+                "Allow running against a non-SQLite database. Only use this "
+                "on a throwaway database you are happy to wipe."
+            ),
+        )
+
+    def check_safe_to_wipe(self, allow_non_sqlite):
+        """
+        This command deletes every user, shop and sale, and creates superusers
+        with a known password. Refuse unless we are clearly in local dev.
+        """
+
+        if not settings.DEBUG:
+            raise CommandError(
+                "Refusing to run: seed_test_data deletes ALL data and creates "
+                "superusers with a known password. It only runs when "
+                "DJANGO_DEBUG=True."
+            )
+
+        if connection.vendor != "sqlite" and not allow_non_sqlite:
+            raise CommandError(
+                f"Refusing to run against a {connection.vendor} database: "
+                "seed_test_data would delete ALL data in it. If this really "
+                "is a throwaway database, re-run with --allow-non-sqlite."
+            )
+
+    def handle(self, *args, **options):
+
+        self.check_safe_to_wipe(options["allow_non_sqlite"])
 
         self.stdout.write("Resetting database...")
 
